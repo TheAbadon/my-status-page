@@ -32,38 +32,8 @@
             padding:20px; transition: background var(--transition-speed) ease-in-out;
             background-image: radial-gradient(ellipse at top, #e0e7ff 0%, var(--bg) 60%);
             overflow-x:hidden; position:relative;
-            user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none;
         }
         body.dark { background-image: radial-gradient(ellipse at top, #1e1b4b 0%, var(--bg) 60%); }
-
-        /* ========== MOBILE BLOCK ========== */
-        #mobile-block {
-            display: none; position: fixed; inset: 0; z-index: 999999;
-            background: linear-gradient(135deg, #1e1b4b 0%, #0a0a14 100%);
-            align-items: center; justify-content: center; padding: 24px;
-            text-align: center; color: #f9fafb;
-        }
-        .mobile-block-content {
-            max-width: 400px; width: 100%; padding: 40px 30px;
-            background: rgba(30,41,59,0.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border-radius: 24px; border: 1px solid rgba(255,255,255,0.15);
-            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-            animation: mobileBlockIn 0.6s cubic-bezier(0.34,1.56,0.64,1);
-        }
-        @keyframes mobileBlockIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        .mobile-block-icon { font-size: 4rem; margin-bottom: 20px; animation: mobileBlockFloat 3s ease-in-out infinite; }
-        @keyframes mobileBlockFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-        .mobile-block-content h1 {
-            font-size: 1.5rem; margin-bottom: 12px;
-            background: linear-gradient(135deg, #4f46e5, #7c3aed);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-        }
-        .mobile-block-content p { font-size: 0.95rem; line-height: 1.6; color: #cbd5e1; margin-bottom: 20px; }
-        .mobile-block-hint {
-            font-size: 0.8rem; color: #94a3b8; padding: 12px 16px;
-            background: rgba(255,255,255,0.05); border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.1); line-height: 1.5;
-        }
 
         /* ========== NEBULA ========== */
         #nebulaCanvas {
@@ -337,6 +307,8 @@
             transition:transform 0.2s ease, box-shadow 0.2s ease, background 0.2s;
             transform-style:preserve-3d; perspective:600px;
         }
+        .info-item.info-action { width:100%; color:inherit; font:inherit; text-align:left; border:0; cursor:pointer; }
+        a.info-item { color:inherit; text-decoration:none; }
         body.dark .info-item { background:var(--info-bg); border:1px solid rgba(255,255,255,0.15); }
         .info-item:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(0,0,0,0.1); }
         .info-item.glow-hover:hover { box-shadow:0 0 20px rgba(255,200,50,0.5), 0 8px 20px rgba(0,0,0,0.1); }
@@ -346,6 +318,8 @@
         body.dark .info-label { color:#aaa; }
         .info-value { font-weight:600; color:var(--text); word-break:break-word; }
         .info-value a { color:var(--accent); text-decoration:none; pointer-events: none; }
+        .api-error { margin:12px 0; padding:10px 12px; border-radius:10px; color:#991b1b; background:#fef2f2; font-size:0.9rem; }
+        body.dark .api-error { color:#fecaca; background:rgba(127,29,29,0.35); }
 
         .progress-widget { margin:16px 0; text-align:left; position: relative; z-index: 3; }
         .progress-label { display:flex; justify-content:space-between; font-size:0.85rem; color:var(--sub); margin-bottom:6px; }
@@ -402,6 +376,7 @@
             display: flex; flex-direction: column;
             align-items: center; justify-content: center;
             gap: 5px; transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+            padding:0; color:inherit; appearance:none;
         }
         body.dark .hamburger { border-color: rgba(255,255,255,0.15); box-shadow: 0 0 25px rgba(0,0,0,0.4); }
         .hamburger:hover { transform: scale(1.1); }
@@ -448,6 +423,7 @@
             cursor:pointer; z-index:650;
             transition:all var(--transition-speed) cubic-bezier(0.4,0,0.2,1);
             display:flex; align-items:center; justify-content:center; overflow:hidden;
+            padding:0; border:0; color:inherit; appearance:none;
         }
         .dark-toggle .rays {
             position:absolute; width:100%; height:100%;
@@ -566,15 +542,6 @@
         .copy-btn:active { transform: scale(0.97); }
 
         /* ========== RESPONSIVE ========== */
-        @media (max-width: 768px) {
-            #mobile-block { display: flex !important; }
-            #intro-overlay, #main-container, .hamburger, .dark-toggle, .hq-toggle,
-            .menu-drawer, .menu-overlay, .game-modal-overlay, #nebulaCanvas,
-            #particleCanvas, #starfieldCanvas, #sparkleCanvas, #milkyWayCanvas,
-            #clickEffectCanvas, #trailCanvas, #stardustCanvas, #crepuscularCanvas,
-            #waterCanvas, #petalCanvas, #prismDiv { display: none !important; }
-            body, html { overflow: hidden !important; }
-        }
         @media (max-width: 480px) {
             body { padding:10px; align-items:flex-start; padding-top:30px; }
             .container { max-width:100%; }
@@ -588,18 +555,17 @@
             .game-modal { padding:20px; }
             .game-list { grid-template-columns:1fr; gap:12px; }
         }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 <body>
-    <div id="mobile-block">
-        <div class="mobile-block-content">
-            <div class="mobile-block-icon">🖥️</div>
-            <h1>Chỉ hỗ trợ máy tính</h1>
-            <p>Trang web này được thiết kế cho màn hình lớn. Vui lòng truy cập bằng máy tính để có trải nghiệm tốt nhất.</p>
-            <div class="mobile-block-hint">📱 Phát hiện thiết bị di động<br>Vui lòng mở trên màn hình rộng hơn 768px</div>
-        </div>
-    </div>
-
     <canvas id="nebulaCanvas"></canvas>
     <canvas id="crepuscularCanvas"></canvas>
     <canvas id="waterCanvas"></canvas>
@@ -609,7 +575,7 @@
     <div id="intro-overlay">
         <div id="magic-line"></div>
         <div id="intro-text">
-            <div class="main-name">Nguyễn Đức Bảo</div>
+            <div class="main-name">Trạng thái của tôi</div>
             <div class="sub-text">Welcome to my status page</div>
         </div>
     </div>
@@ -624,7 +590,7 @@
         <canvas id="stardustCanvas"></canvas>
         <canvas id="trailCanvas"></canvas>
 
-        <div class="hamburger" id="hamburger" title="Menu">
+            <button class="hamburger" id="hamburger" type="button" title="Menu" aria-label="Mở menu" aria-expanded="false" aria-controls="menuDrawer">
             <span></span><span></span><span></span>
         </div>
         <div class="menu-overlay" id="menuOverlay"></div>
@@ -634,8 +600,8 @@
             <a href="/admin">⚙️ Quản trị</a>
         </div>
 
-        <div class="dark-toggle" id="darkToggle"><div class="rays"></div></div>
-        <div class="hq-toggle" id="hqToggle" title="Chất lượng cao">⚡</div>
+            <button class="dark-toggle" id="darkToggle" type="button" aria-label="Chuyển giao diện sáng/tối"><div class="rays" aria-hidden="true"></div></button>
+            <button class="hq-toggle" id="hqToggle" type="button" title="Chất lượng cao" aria-label="Bật hiệu ứng chất lượng cao">⚡</button>
 
         <div class="container">
             <div class="card-wrapper">
@@ -675,6 +641,7 @@
                         </div>
                     </div>
                     <div class="last-updated" id="lastUpdated"></div>
+                    <p class="api-error" id="apiError" role="status" hidden></p>
                     <div class="share-buttons">
                         <button class="share-btn" onclick="copyLink()">🔗 Copy link</button>
                     </div>
@@ -722,15 +689,8 @@
 
     <script>
         (function() {
-            if (window.innerWidth <= 768) {
-                const blockEl = document.getElementById('mobile-block');
-                if (blockEl) blockEl.style.display = 'flex';
-                document.documentElement.style.overflow = 'hidden';
-                document.body.style.overflow = 'hidden';
-                return;
-            }
-
             const body = document.body;
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
             const savedDark = localStorage.getItem('darkMode');
             if (savedDark === 'enabled' || (!savedDark && prefersDark)) body.classList.add('dark');
@@ -738,7 +698,7 @@
             const overlay = document.getElementById('intro-overlay');
             const mainContainer = document.getElementById('main-container');
             const introShown = sessionStorage.getItem('introShown');
-            if (introShown) {
+            if (introShown || reduceMotion) {
                 overlay.style.display = 'none';
                 mainContainer.classList.add('visible');
                 document.body.style.overflow = 'auto';
@@ -770,9 +730,10 @@
             const menuDrawer = document.getElementById('menuDrawer');
             const menuOverlay = document.getElementById('menuOverlay');
             function toggleMenu(){
-                hamburger.classList.toggle('active');
-                menuDrawer.classList.toggle('open');
-                menuOverlay.classList.toggle('active');
+                const isOpen = hamburger.classList.toggle('active');
+                hamburger.setAttribute('aria-expanded', String(isOpen));
+                menuDrawer.classList.toggle('open', isOpen);
+                menuOverlay.classList.toggle('active', isOpen);
             }
             hamburger.addEventListener('click', (e)=>{ e.stopPropagation(); toggleMenu(); });
             menuOverlay.addEventListener('click', toggleMenu);
@@ -911,6 +872,7 @@
                 animateNebula();
             }
             function animateNebula() {
+                if (reduceMotion) return;
                 if (!gl) return;
                 if (!body.classList.contains('dark')) { requestAnimationFrame(animateNebula); return; }
                 const t = (performance.now() - nebulaStartTime) / 1000;
@@ -928,6 +890,7 @@
             let crepuscularAngle = 0;
             let crepuscularOpacity = 0.25;
             function animateCrepuscular() {
+                if (reduceMotion) return;
                 if (body.classList.contains('dark')) {
                     crCtx.clearRect(0, 0, crepuscularCanvas.width, crepuscularCanvas.height);
                     requestAnimationFrame(animateCrepuscular);
@@ -981,6 +944,7 @@
                 });
             }
             function animateWater() {
+                if (reduceMotion) return;
                 if (body.classList.contains('dark')) {
                     wCtx.clearRect(0, 0, waterCanvas.width, waterCanvas.height);
                     requestAnimationFrame(animateWater);
@@ -1064,6 +1028,7 @@
             }
             function initPetals(count) { petals = []; for (let i = 0; i < count; i++) petals.push(new Petal()); }
             function animatePetals() {
+                if (reduceMotion) return;
                 if (body.classList.contains('dark')) {
                     ptCtx.clearRect(0, 0, petalCanvas.width, petalCanvas.height);
                     requestAnimationFrame(animatePetals);
@@ -1086,6 +1051,7 @@
             });
             document.addEventListener('mouseleave', () => { prismVisible = false; });
             function animatePrism() {
+                if (reduceMotion) return;
                 if (body.classList.contains('dark')) {
                     prismDiv.style.opacity = '0';
                     requestAnimationFrame(animatePrism);
@@ -1131,6 +1097,7 @@
             }
             function initParticles(c){ particles=[]; for(let i=0;i<c;i++) particles.push(new Particle()); }
             function animateParticles(){
+                if (reduceMotion) return;
                 if(body.classList.contains('dark')) pCtx.clearRect(0,0,particleCanvas.width,particleCanvas.height);
                 else { pCtx.clearRect(0,0,particleCanvas.width,particleCanvas.height); particles.forEach(p=>{p.update();p.draw(pCtx);}); }
                 requestAnimationFrame(animateParticles);
@@ -1146,6 +1113,7 @@
             }
             function initSparkles(c){ sparkles=[]; for(let i=0;i<c;i++) sparkles.push(new Sparkle()); }
             function animateSparkles(){
+                if (reduceMotion) return;
                 if(body.classList.contains('dark')){ spCtx.clearRect(0,0,sparkleCanvas.width,sparkleCanvas.height); requestAnimationFrame(animateSparkles); return; }
                 spCtx.clearRect(0,0,sparkleCanvas.width,sparkleCanvas.height);
                 sparkles.forEach(s=>{s.update();s.draw(spCtx);});
@@ -1174,6 +1142,7 @@
             }
             function initWarpStars(count){ warpStars = []; for (let i = 0; i < count; i++) warpStars.push(new WarpStar()); }
             function animateWarp(){
+                if (reduceMotion) return;
                 if (!body.classList.contains('dark')) { sCtx.clearRect(0,0,starCanvas.width,starCanvas.height); requestAnimationFrame(animateWarp); return; }
                 sCtx.fillStyle = 'rgba(10,10,20,0.3)';
                 sCtx.fillRect(0,0,starCanvas.width,starCanvas.height);
@@ -1218,6 +1187,7 @@
             }
             function initMilkyWay(c){ mwParticles=[]; for(let i=0;i<c;i++) mwParticles.push(new MilkyWayParticle()); }
             function animateMilkyWay(){
+                if (reduceMotion) return;
                 if(!body.classList.contains('dark') || mwParticles.length===0){ mwCtx.clearRect(0,0,mwCanvas.width,mwCanvas.height); requestAnimationFrame(animateMilkyWay); return; }
                 mwCtx.clearRect(0,0,mwCanvas.width,mwCanvas.height);
                 mwParticles.forEach(p=>{p.update();p.draw(mwCtx);});
@@ -1334,6 +1304,7 @@
                 if (stardustParticles.length > 200) stardustParticles.splice(0, stardustParticles.length - 200);
             });
             function animateStardust(){
+                if (reduceMotion) return;
                 sdCtx.clearRect(0,0,stardustCanvas.width,stardustCanvas.height);
                 stardustParticles = stardustParticles.filter(p => p.alpha > 0 && p.size > 0);
                 stardustParticles.forEach(p => { p.update(); p.draw(sdCtx); });
@@ -1349,6 +1320,7 @@
                 if(trailPoints.length>600) trailPoints.shift();
             }
             function drawTrail(){
+                if (reduceMotion) return;
                 const now = Date.now(), fade=200;
                 trailPoints = trailPoints.filter(p=>(now-p.time)<fade);
                 if(trailPoints.length===0 && !isDragging){ tCtx.clearRect(0,0,trailCanvas.width,trailCanvas.height); trailAnimId=null; return; }
@@ -1409,17 +1381,17 @@
             window.addEventListener('touchmove',(e)=>{ if(!isDragging) return; e.preventDefault(); addTrailPoint(e.touches[0].clientX,e.touches[0].clientY); },{passive:false});
             window.addEventListener('touchend',()=>{ isDragging=false; });
 
-            document.addEventListener('selectstart',(e)=>e.preventDefault());
-            document.addEventListener('contextmenu',(e)=>e.preventDefault());
             drawTrail();
 
             /* ========== CLICK EVENT ========== */
             body.addEventListener('click', (e) => {
                 if(window._statusData && window._statusData.clickSoundEnabled) playClickSound();
+                if (reduceMotion) return;
                 clickEffects.push(new ClickEffect(e.clientX, e.clientY, body.classList.contains('dark') ? 'darkGlow' : 'glow', 60));
                 if (!body.classList.contains('dark')) spawnWaterRipple(e.clientX, e.clientY);
             });
             function animateClickEffects(){
+                if (reduceMotion) return;
                 cCtx.clearRect(0,0,clickCanvas.width,clickCanvas.height);
                 clickEffects = clickEffects.filter(e=>e.life>0);
                 clickEffects.forEach(e=>{e.update();e.draw(cCtx);});
@@ -1484,6 +1456,7 @@
             let currentName = '';
 
             function textScramble(el, finalText, duration=900){
+                if (reduceMotion) { el.textContent = finalText; return; }
                 const chars = '!<>-_\\/[]{}—=+*^?#________';
                 const startTime = performance.now();
                 function frame(now){
@@ -1540,7 +1513,11 @@
                     document.getElementById('discordAvatar').src = `https://cdn.discordapp.com/avatars/${u.discord_id}/${u.avatar}.png`;
                     document.getElementById('discordUsername').textContent = u.username;
                     const sm = { online:'Online', idle:'Idle', dnd:'Do Not Disturb', offline:'Offline' };
-                    document.getElementById('discordStatus').innerHTML = `<span class="online-dot ${u.discord_status}"></span> ${sm[u.discord_status] || u.discord_status}`;
+                    const status = Object.prototype.hasOwnProperty.call(sm, u.discord_status) ? u.discord_status : 'offline';
+                    const statusEl = document.getElementById('discordStatus');
+                    const statusDot = document.createElement('span');
+                    statusDot.className = `online-dot ${status}`;
+                    statusEl.replaceChildren(statusDot, document.createTextNode(` ${sm[status]}`));
                     let c = '';
                     if(u.activities){ const ca=u.activities.find(a=>a.type===4); if(ca&&ca.state){ c=ca.state; if(ca.emoji) c=`${ca.emoji.name} ${c}`; } }
                     document.getElementById('discordCustomStatus').textContent = c || '';
@@ -1551,12 +1528,15 @@
             async function loadStatus(){
                 try{
                     const r = await fetch(API_BASE);
-                    if(!r.ok) throw '';
+                    if(!r.ok) throw new Error('API request failed');
                     const d = await r.json();
                     window._statusData = d;
                     renderStatus(d);
+                    document.getElementById('apiError').hidden = true;
                 } catch(e){
-                    document.querySelector('.card').innerHTML = '<p style="padding:40px;color:#999;">⚠️ Không thể kết nối...</p>';
+                    const errorEl = document.getElementById('apiError');
+                    errorEl.textContent = '⚠️ Chưa kết nối được máy chủ. Trang sẽ tự thử lại.';
+                    errorEl.hidden = false;
                 }
             }
 
@@ -1643,8 +1623,18 @@
                 const L = lang[data.language] || lang.vi;
                 const avField = (data.fields||[]).find(f=>f.key==='avatar'&&f.value);
                 const avImg = document.getElementById('avatarImg'), avInit = document.getElementById('avatarInitial');
-                if(avField){
-                    avImg.src = avField.value; avImg.style.display='block'; avInit.style.display='none';
+                let avatarUrl = '';
+                if (avField) {
+                    try {
+                        const parsed = new URL(String(avField.value), window.location.origin);
+                        if (parsed.protocol === 'https:' ||
+                            (parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+                            avatarUrl = parsed.href;
+                        }
+                    } catch(e) {}
+                }
+                if(avatarUrl){
+                    avImg.src = avatarUrl; avImg.style.display='block'; avInit.style.display='none';
                     avImg.onerror = ()=>{ avImg.style.display='none'; avInit.style.display='block'; };
                 } else {
                     avImg.style.display='none'; avInit.style.display='block';
@@ -1686,60 +1676,94 @@
                 startCountdown(ceD?.value || null);
 
                 const grid = document.getElementById('infoGrid');
-                grid.innerHTML = '';
+                grid.replaceChildren();
                 const fields = data.fields || [];
                 let discordId = null;
                 const iconMap = { age:'🎂',phone:'📱',email:'📧',location:'📍',website:'🌐',github:'💻',facebook:'👤',zalo:'💬',telegram:'✈️',linkedin:'💼',instagram:'📷',twitter:'🐦',birthday:'🎈',avatar:'🖼️',countdownEvent:'⏳',countdownDate:'⏳',discord_id:'🎮',default:'📌' };
                 const linkMap = {
-                    website:v=>v.startsWith('http')?v:`https://${v}`,
-                    github:v=>v.startsWith('http')?v:`https://github.com/${v}`,
-                    facebook:v=>v.startsWith('http')?v:`https://facebook.com/${v}`,
-                    linkedin:v=>v.startsWith('http')?v:`https://linkedin.com/in/${v}`,
-                    instagram:v=>v.startsWith('http')?v:`https://instagram.com/${v}`,
-                    twitter:v=>v.startsWith('http')?v:`https://twitter.com/${v}`
+                    website:v=>/^https?:\/\//i.test(v)?v:`https://${v}`,
+                    github:v=>/^https?:\/\//i.test(v)?v:`https://github.com/${encodeURIComponent(v)}`,
+                    facebook:v=>/^https?:\/\//i.test(v)?v:`https://facebook.com/${encodeURIComponent(v)}`,
+                    linkedin:v=>/^https?:\/\//i.test(v)?v:`https://linkedin.com/in/${encodeURIComponent(v)}`,
+                    instagram:v=>/^https?:\/\//i.test(v)?v:`https://instagram.com/${encodeURIComponent(v)}`,
+                    twitter:v=>/^https?:\/\//i.test(v)?v:`https://twitter.com/${encodeURIComponent(v)}`
+                };
+                const safeLink = (key, value) => {
+                    if (!Object.prototype.hasOwnProperty.call(linkMap, key)) return null;
+                    try {
+                        const url = new URL(linkMap[key](String(value).trim()), window.location.origin);
+                        return url.protocol === 'https:' ||
+                            (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))
+                            ? url.href
+                            : null;
+                    } catch(e) { return null; }
                 };
                 fields.forEach(f=>{
-                    if(!f.value || f.value.trim()==='') return;
+                    if(!f.value || String(f.value).trim()==='') return;
                     if(f.key==='discord_id'){ discordId=f.value; return; }
                     if(['avatar','countdownEvent','countdownDate','progressEvent','progressPercent'].includes(f.key)) return;
-                    const icon = iconMap[f.key] || iconMap['default'];
-                    let dv = f.display;
+                    const icon = Object.prototype.hasOwnProperty.call(iconMap, f.key) ? iconMap[f.key] : iconMap.default;
+                    let dv = String(f.display || '');
                     if(!dv){
-                        if(f.key==='facebook') dv='Nguyễn Đức Bảo';
-                        else if(f.key==='github') dv='TheAbadon';
-                        else dv = f.value;
+                        dv = String(f.value);
                     }
-                    if(f.key==='birthday'){ const age=calculateAge(f.value); if(age!==null) dv=`${f.value} (${age} tuổi)`; }
+                    if(f.key==='birthday'){ const age=calculateAge(String(f.value)); if(age!==null) dv=`${f.value} (${age} tuổi)`; }
                     const isCopy = (f.key==='phone' || f.key==='email');
-                    const linkHref = !isCopy ? (linkMap[f.key]?linkMap[f.key](f.value):null) : null;
-                    const isLink = !isCopy && linkHref;
-                    const div = document.createElement('div');
-                    div.className = 'info-item glow-hover' + (isCopy||isLink?' clickable':'');
-                    div.innerHTML = `<span class="info-icon">${icon}</span><div><div class="info-label">${f.label}</div><div class="info-value">${dv}</div></div>`;
+                    const linkHref = !isCopy ? safeLink(f.key, f.value) : null;
+                    const item = isCopy ? document.createElement('button') : linkHref ? document.createElement('a') : document.createElement('div');
+                    if (isCopy) item.type = 'button';
+                    if (linkHref) {
+                        item.href = linkHref;
+                        item.target = '_blank';
+                        item.rel = 'noopener noreferrer';
+                    }
+                    item.className = 'info-item glow-hover' + (isCopy||linkHref?' clickable info-action':'');
+                    const iconEl = document.createElement('span');
+                    iconEl.className = 'info-icon';
+                    iconEl.textContent = icon;
+                    const textEl = document.createElement('div');
+                    const labelEl = document.createElement('div');
+                    labelEl.className = 'info-label';
+                    labelEl.textContent = String(f.label || '');
+                    const valueEl = document.createElement('div');
+                    valueEl.className = 'info-value';
+                    valueEl.textContent = dv;
+                    textEl.append(labelEl, valueEl);
+                    item.append(iconEl, textEl);
                     if(isCopy){
                         let msg = f.key==='phone' ? '📋 Đã sao chép số điện thoại' : '📋 Đã sao chép email';
-                        div.addEventListener('click',(e)=>{
+                        item.setAttribute('aria-label', `Sao chép ${f.label}`);
+                        item.addEventListener('click',(e)=>{
                             e.stopPropagation();
-                            navigator.clipboard.writeText(f.value).then(()=>showCopyToast(msg)).catch(()=>showCopyToast('⚠️ Sao chép thất bại'));
+                            navigator.clipboard.writeText(String(f.value)).then(()=>showCopyToast(msg)).catch(()=>showCopyToast('⚠️ Sao chép thất bại'));
                         });
-                    } else if(isLink){
-                        div.addEventListener('click',(e)=>{ e.stopPropagation(); window.open(linkHref,'_blank','noopener,noreferrer'); });
                     }
-                    div.addEventListener('mousemove',(e)=>{
-                        const rect = div.getBoundingClientRect();
+                    item.addEventListener('mousemove',(e)=>{
+                        const rect = item.getBoundingClientRect();
                         const x=e.clientX-rect.left, y=e.clientY-rect.top;
                         const cx=rect.width/2, cy=rect.height/2;
                         const rx=((y-cy)/cy)*-6, ry=((x-cx)/cx)*6;
-                        div.style.transform = `perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
+                        item.style.transform = `perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-2px)`;
                     });
-                    div.addEventListener('mouseleave',()=>{ div.style.transform=''; });
-                    grid.appendChild(div);
+                    item.addEventListener('mouseleave',()=>{ item.style.transform=''; });
+                    grid.appendChild(item);
                 });
 
-                const gameItem = document.createElement('div');
-                gameItem.className = 'info-item glow-hover clickable';
-                gameItem.style.cursor = 'pointer';
-                gameItem.innerHTML = `<span class="info-icon">🎮</span><div><div class="info-label">Game</div><div class="info-value">Game Accounts</div></div>`;
+                const gameItem = document.createElement('button');
+                gameItem.type = 'button';
+                gameItem.className = 'info-item glow-hover clickable info-action';
+                const gameIcon = document.createElement('span');
+                gameIcon.className = 'info-icon';
+                gameIcon.textContent = '🎮';
+                const gameText = document.createElement('div');
+                const gameLabel = document.createElement('div');
+                gameLabel.className = 'info-label';
+                gameLabel.textContent = 'Game';
+                const gameValue = document.createElement('div');
+                gameValue.className = 'info-value';
+                gameValue.textContent = 'Game Accounts';
+                gameText.append(gameLabel, gameValue);
+                gameItem.append(gameIcon, gameText);
                 gameItem.addEventListener('click', ()=>openGameModal());
                 gameItem.addEventListener('mousemove',(e)=>{
                     const rect = gameItem.getBoundingClientRect();

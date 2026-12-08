@@ -233,8 +233,18 @@
             font-size: 1.4rem;
             transition: all var(--transition);
             z-index: 100;
+            padding:0; color:inherit; font-family:inherit; cursor:pointer;
         }
         .theme-toggle:hover { transform: scale(1.1); }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
 
         @media (max-width: 480px) {
             .header h1 { font-size: 1.6rem; }
@@ -247,7 +257,7 @@
 </head>
 <body>
     <a href="/" class="back-link">← Quay lại</a>
-    <div class="theme-toggle" id="themeToggle" title="Chuyển chế độ sáng/tối">🌙</div>
+    <button class="theme-toggle" id="themeToggle" type="button" title="Chuyển chế độ sáng/tối" aria-label="Chuyển chế độ sáng/tối">🌙</button>
 
     <div class="header">
         <h1>🎵 Âm nhạc của tôi</h1>

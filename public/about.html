@@ -40,8 +40,6 @@
             transition: background var(--transition-speed) ease, color var(--transition-speed) ease;
             background-image: radial-gradient(ellipse at top, #e0e7ff 0%, var(--bg) 60%);
             overflow-x: hidden;
-            user-select: none;
-            -webkit-user-select: none;
         }
         body.dark {
             background-image: radial-gradient(ellipse at top, #1e1b4b 0%, var(--bg) 60%);
@@ -59,6 +57,7 @@
             cursor: pointer; z-index: 500;
             transition: all var(--transition-speed) cubic-bezier(0.4,0,0.2,1);
             display: flex; align-items: center; justify-content: center; overflow: hidden;
+            padding:0; border:0; color:inherit; appearance:none;
         }
         .dark-toggle .rays {
             position: absolute; width: 100%; height: 100%;
@@ -184,11 +183,20 @@
             .dark-toggle { top: 10px; right: 10px; width: 44px; height: 44px; }
             body.dark .dark-toggle::after { width: 36px; height: 36px; top: 4px; left: 16px; }
         }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+            #particleCanvas { display: none; }
+        }
     </style>
 </head>
 <body>
     <canvas id="particleCanvas"></canvas>
-    <div class="dark-toggle" id="darkToggle"><div class="rays"></div></div>
+    <button class="dark-toggle" id="darkToggle" type="button" aria-label="Chuyển giao diện sáng/tối"><div class="rays" aria-hidden="true"></div></button>
 
     <div class="container">
         <div class="card">
@@ -205,13 +213,11 @@
 
             <div class="highlight-box" id="typewriterQuote"></div>
 
-            <p>Chào bạn! Tôi là <strong id="nameInline">Nguyễn Đức Bảo</strong>, sinh năm 2008, đến từ Quảng Ngãi. Hiện tại tôi đã hoàn thành kỳ thi THPT Quốc gia và đừng hỏi điểm vì nó không đủ để gây ấn tượng hay làm đối thủ của bạn đâu , vì rảnh L nên tôi đã dành thời gian để theo đuổi niềm đam mê lập trình và công nghệ bằng cách bảo con AI viết cái đống này.</p>
+            <p>Chào bạn! Tôi là <strong id="nameInline">Tên của bạn</strong>. Tôi thích nghe nhạc, chơi game và tìm hiểu về công nghệ.</p>
 
-            <p>Tôi ghét việc tìm hiểu và học thứ mới vì tôi dễ nản lòng . Ngoài xàm L như thế này , tôi còn thích nghe nhạc, chơi game .</p>
+            <p>Trang này là góc nhỏ để chia sẻ trạng thái hiện tại cùng những thông tin tôi chọn công khai.</p>
 
-            <p>Trang web này được tạo ra như một góc nhỏ để tôi chia sẻ trạng thái hiện tại của bản thân như đang bận hay đang rảnh để bạn tôi có thể biết dù tôi không thể rep tin nhắn họ hay để bạn / tôi xem tiến độ của một mốc thời gian cụ thể nào đó mà bạn có thể xem lịch để biết ngay hoặc vào đây cho có nền đẹp hơn . Cảm ơn bạn đã ghé thăm , i guess </p>
-
-            <p class="signature">— <span id="signatureName">Nguyễn Đức Bảo</span> ✌️</p>
+            <p class="signature">— <span id="signatureName">Tên của bạn</span> ✌️</p>
 
             <a href="/" class="back-link">← Quay lại trang trạng thái ban nãy</a>
         </div>
@@ -221,6 +227,7 @@
         (function() {
             // Dark mode
             const body = document.body;
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const darkToggle = document.getElementById('darkToggle');
             const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
             const savedDark = localStorage.getItem('darkMode');
@@ -277,7 +284,7 @@
                 particles = [];
                 for (let i = 0; i < count; i++) particles.push(new Particle());
             }
-            initParticles();
+            if (!reduceMotion) initParticles();
 
             function animateParticles() {
                 const isDark = body.classList.contains('dark');
@@ -285,7 +292,7 @@
                 particles.forEach(p => { p.update(); p.draw(ctx, isDark); });
                 requestAnimationFrame(animateParticles);
             }
-            animateParticles();
+            if (!reduceMotion) animateParticles();
 
             // Dữ liệu từ API
             async function loadAboutData() {
@@ -306,7 +313,16 @@
                     };
 
                     const showImage = (url) => {
-                        avatarImg.src = url;
+                        let safeUrl = '';
+                        try {
+                            const parsed = new URL(String(url), window.location.origin);
+                            if (parsed.protocol === 'https:' ||
+                                (parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+                                safeUrl = parsed.href;
+                            }
+                        } catch (e) {}
+                        if (!safeUrl) { showInitial(); return; }
+                        avatarImg.src = safeUrl;
                         avatarImg.style.display = 'block';
                         avatarInitial.style.display = 'none';
                         avatarImg.onerror = () => {
@@ -321,16 +337,16 @@
                         showInitial();
                     }
 
-                    document.getElementById('displayName').textContent = data.name || 'Nguyễn Đức Bảo';
-                    document.getElementById('displayRole').textContent = data.role || 'Thằng rảnh L ngồi bảo AI viết web';
-                    document.getElementById('nameInline').textContent = data.name || 'Nguyễn Đức Bảo';
-                    document.getElementById('signatureName').textContent = data.name || 'Nguyễn Đức Bảo';
+                    document.getElementById('displayName').textContent = data.name || 'Tên của bạn';
+                    document.getElementById('displayRole').textContent = data.role || 'Trang trạng thái cá nhân';
+                    document.getElementById('nameInline').textContent = data.name || 'Tên của bạn';
+                    document.getElementById('signatureName').textContent = data.name || 'Tên của bạn';
 
                     const quoteEl = document.getElementById('typewriterQuote');
                     const diary = data.diary;
-                    const quoteText = diary ? `"${diary}"` : '"Một học sinh / sinh viên thích và đam mê công nghệ nhưng đ bao giờ chịu tìm tòi."';
+                    const quoteText = diary ? `"${diary}"` : '"Chào mừng bạn đến với góc nhỏ của tôi."';
 
-                    if (data.typewriterEnabled !== false) {
+                    if (data.typewriterEnabled !== false && !reduceMotion) {
                         let i = 0;
                         quoteEl.textContent = '';
                         function typeQuote() {
@@ -345,8 +361,8 @@
                         quoteEl.textContent = quoteText;
                     }
                 } catch (e) {
-                    document.getElementById('displayName').textContent = 'Nguyễn Đức Bảo';
-                    document.getElementById('displayRole').textContent = 'Thằng rảnh L ngồi bảo AI viết web';
+                    document.getElementById('displayName').textContent = 'Tên của bạn';
+                    document.getElementById('displayRole').textContent = 'Trang trạng thái cá nhân';
                     document.getElementById('typewriterQuote').textContent = '"Vào nếu thấy tôi rảnh thì hãy rủ tôi chơi game !"';
                 }
             }

@@ -35,6 +35,12 @@
         .toggle-row input[type="checkbox"] { width:auto; }
         .field-header { display: flex; gap: 6px; margin-bottom: 4px; }
         .field-header span { font-size: 0.7rem; color: #888; text-transform: uppercase; }
+        .field-public { display:flex; align-items:center; gap:6px; width:92px; margin:0; font-size:0.7rem; text-transform:none; letter-spacing:0; }
+        .field-public input { width:auto; margin:0; }
+        .privacy-hint { color:#64748b; font-size:0.8rem; line-height:1.5; margin-bottom:10px; }
+        .admin-actions { display:flex; gap:8px; margin-top:10px; }
+        .admin-actions button { flex:1; }
+        .btn-logout { padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff; color:#475569; font-size:0.95rem; font-weight:700; cursor:pointer; }
     </style>
 </head>
 <body>
@@ -42,7 +48,7 @@
         <div class="login-box">
             <h3>🔐 Đăng nhập Admin</h3>
             <input type="password" id="passwordInput" placeholder="Nhập mật khẩu..." autofocus>
-            <button onclick="login()">Đăng nhập</button>
+            <button id="loginButton" type="button">Đăng nhập</button>
             <p class="error-msg" id="loginError"></p>
         </div>
     </div>
@@ -80,7 +86,7 @@
             <div class="form-group">
                 <label>⚡ Tự động đổi trạng thái</label>
                 <div class="toggle-row">
-                    <input type="checkbox" id="autoStatusToggle" onchange="toggleAutoStatus()">
+                    <input type="checkbox" id="autoStatusToggle">
                     <span>Kích hoạt tự động</span>
                 </div>
                 <div id="autoStatusSettings" style="display:none; margin-top:10px;">
@@ -122,6 +128,10 @@
             <div class="form-group">
                 <label>📝 Nhật ký ngắn</label>
                 <textarea id="diary" rows="3" placeholder="Hôm nay học AI, mệt nhưng vui..."></textarea>
+                <div class="toggle-row">
+                    <input type="checkbox" id="diaryPublicToggle">
+                    <span>Công khai nhật ký</span>
+                </div>
             </div>
 
             <div class="form-group">
@@ -132,17 +142,22 @@
 
             <div class="form-group">
                 <label>📋 Thông tin liên hệ & khác</label>
+                <p class="privacy-hint">Thông tin mới mặc định ở chế độ riêng tư. Chỉ bật “Công khai” cho mục bạn muốn hiện trên trang.</p>
                 <div class="field-header">
                     <span style="flex:1;">Key</span>
                     <span style="flex:1.5;">Nhãn</span>
                     <span style="flex:2;">Giá trị</span>
                     <span style="flex:1.5;">Hiển thị (nếu khác)</span>
+                    <span style="width:92px;">Công khai</span>
                 </div>
                 <div id="fieldsContainer"></div>
-                <button class="btn-add" onclick="addField()" style="width:100%;margin-top:6px;">+ Thêm trường</button>
+                <button class="btn-add" id="addFieldButton" type="button" style="width:100%;margin-top:6px;">+ Thêm trường</button>
             </div>
 
-            <button class="btn-save" onclick="saveStatus()">💾 Lưu thay đổi</button>
+            <div class="admin-actions">
+                <button class="btn-save" id="saveButton" type="button">💾 Lưu thay đổi</button>
+                <button class="btn-logout" id="logoutButton" type="button">Đăng xuất</button>
+            </div>
             <p style="text-align:center;margin-top:10px;"><a href="/" style="color:#888;">← Xem trang công khai</a></p>
         </div>
     </div>
@@ -150,22 +165,27 @@
 
     <script>
         const API_BASE = '/api/status';
+        const ADMIN_API = '/api/admin/status';
         const AUTH_API = '/api/auth';
-        let authToken = localStorage.getItem('admin_token') || '';
+        const LOGOUT_API = '/api/logout';
 
         const defaultFields = [
-            { key: 'birthday', label: 'Ngày sinh', value: '', display: '' },
-            { key: 'email', label: 'Email', value: '', display: '' },
-            { key: 'phone', label: 'Số điện thoại', value: '', display: '' },
-            { key: 'location', label: 'Địa điểm', value: '', display: '' },
-            { key: 'avatar', label: 'URL ảnh đại diện', value: '', display: '' },
-            { key: 'github', label: 'GitHub', value: '', display: '' },
-            { key: 'facebook', label: 'Facebook', value: '', display: '' },
-            { key: 'countdownEvent', label: 'Tên sự kiện đếm ngược', value: '', display: '' },
-            { key: 'countdownDate', label: 'Thời điểm sự kiện', value: '', display: '' },
-            { key: 'discord_id', label: 'Discord ID', value: '', display: '' },
+            { key: 'birthday', label: 'Ngày sinh', value: '', display: '', isPublic: false },
+            { key: 'email', label: 'Email', value: '', display: '', isPublic: false },
+            { key: 'phone', label: 'Số điện thoại', value: '', display: '', isPublic: false },
+            { key: 'location', label: 'Địa điểm', value: '', display: '', isPublic: false },
+            { key: 'avatar', label: 'URL ảnh đại diện', value: '', display: '', isPublic: true },
+            { key: 'github', label: 'GitHub', value: '', display: '', isPublic: true },
+            { key: 'facebook', label: 'Facebook', value: '', display: '', isPublic: true },
+            { key: 'countdownEvent', label: 'Tên sự kiện đếm ngược', value: '', display: '', isPublic: true },
+            { key: 'countdownDate', label: 'Thời điểm sự kiện', value: '', display: '', isPublic: true },
+            { key: 'discord_id', label: 'Discord ID', value: '', display: '', isPublic: false },
         ];
-        let currentFields = JSON.parse(JSON.stringify(defaultFields));
+        let currentFields = defaultFields.map(field => ({ ...field }));
+
+        function apiFetch(url, options = {}) {
+            return fetch(url, { credentials: 'same-origin', ...options });
+        }
 
         function toggleAutoStatus() {
             document.getElementById('autoStatusSettings').style.display =
@@ -173,109 +193,142 @@
         }
 
         async function checkAuth() {
-            if (!authToken) {
-                document.getElementById('loginOverlay').style.display = 'flex';
-                document.getElementById('adminForm').style.display = 'none';
-                return false;
-            }
             try {
-                const res = await fetch(AUTH_API, {
-                    headers: { 'Authorization': 'Bearer ' + authToken }
-                });
+                const res = await apiFetch(AUTH_API);
                 if (res.ok) {
                     document.getElementById('loginOverlay').style.display = 'none';
                     document.getElementById('adminForm').style.display = 'block';
                     await loadCurrentStatus();
                     return true;
                 }
-            } catch(e) {}
-            authToken = '';
-            localStorage.removeItem('admin_token');
+            } catch (error) {}
             document.getElementById('loginOverlay').style.display = 'flex';
             document.getElementById('adminForm').style.display = 'none';
             return false;
         }
 
         async function login() {
-            const password = document.getElementById('passwordInput').value;
-            const res = await fetch(AUTH_API, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password })
-            });
-            if (res.ok) {
-                const data = await res.json();
-                authToken = data.token;
-                localStorage.setItem('admin_token', authToken);
-                document.getElementById('loginError').textContent = '';
-                await checkAuth();
-            } else {
-                document.getElementById('loginError').textContent = '❌ Đừng đoán mò !';
+            const error = document.getElementById('loginError');
+            const button = document.getElementById('loginButton');
+            button.disabled = true;
+            error.textContent = '';
+            try {
+                const res = await apiFetch(AUTH_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: document.getElementById('passwordInput').value })
+                });
+                if (res.ok) {
+                    document.getElementById('passwordInput').value = '';
+                    await checkAuth();
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    error.textContent = data.error || 'Không đăng nhập được.';
+                }
+            } catch (error) {
+                error.textContent = 'Không thể kết nối đến máy chủ.';
+            } finally {
+                button.disabled = false;
             }
         }
 
         async function loadCurrentStatus() {
-            const res = await fetch(API_BASE);
+            const res = await apiFetch(ADMIN_API);
+            if (!res.ok) throw new Error('Không tải được dữ liệu quản trị.');
             const data = await res.json();
             document.getElementById('name').value = data.name || '';
             document.getElementById('role').value = data.role || '';
             document.getElementById('status').value = data.status || 'free';
             document.getElementById('languageSelect').value = data.language || 'vi';
             document.getElementById('typewriterToggle').checked = data.typewriterEnabled !== false;
-            document.getElementById('typewriterSpeed').value = data.typewriterSpeed || 80;
+            document.getElementById('typewriterSpeed').value = data.typewriterSpeed ?? 80;
             document.getElementById('clickSoundToggle').checked = data.clickSoundEnabled !== false;
             document.getElementById('diary').value = data.diary || '';
-            document.getElementById('progressStartDate').value = data.progressStartDate || '2025-06-11';
-            document.getElementById('autoStatusToggle').checked = data.autoStatus || false;
+            document.getElementById('diaryPublicToggle').checked = data.diaryPublic === true;
+            document.getElementById('progressStartDate').value = data.progressStartDate || '';
+            document.getElementById('autoStatusToggle').checked = data.autoStatus === true;
             document.getElementById('autoStatusSettings').style.display = data.autoStatus ? 'block' : 'none';
-            document.getElementById('busyStart').value = data.busyStart || 7;
-            document.getElementById('busyEnd').value = data.busyEnd || 17;
+            document.getElementById('busyStart').value = data.busyStart ?? 7;
+            document.getElementById('busyEnd').value = data.busyEnd ?? 17;
             document.getElementById('autoBusyStatus').value = data.autoBusyStatus || 'busy';
             document.getElementById('autoFreeStatus').value = data.autoFreeStatus || 'free';
-            if (data.fields && data.fields.length > 0) {
-                // Giữ nguyên display nếu có, nếu không thì thêm rỗng
-                currentFields = data.fields.map(f => ({ ...f, display: f.display || '' }));
-            } else {
-                currentFields = JSON.parse(JSON.stringify(defaultFields));
-            }
+            currentFields = Array.isArray(data.fields) && data.fields.length
+                ? data.fields.map(field => ({ ...field, display: field.display || '', isPublic: field.isPublic === true }))
+                : defaultFields.map(field => ({ ...field }));
             renderFields();
+        }
+
+        function createFieldInput(placeholder, value, flex, onInput) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.placeholder = placeholder;
+            input.value = value || '';
+            input.style.flex = flex;
+            input.addEventListener('input', () => onInput(input.value));
+            return input;
         }
 
         function renderFields() {
             const container = document.getElementById('fieldsContainer');
-            container.innerHTML = '';
+            container.replaceChildren();
             currentFields.forEach((field, index) => {
                 const row = document.createElement('div');
                 row.className = 'field-row';
-                row.innerHTML = `
-                    <input type="text" placeholder="Key" value="${field.key}" style="flex:1;" onchange="currentFields[${index}].key = this.value">
-                    <input type="text" placeholder="Nhãn" value="${field.label}" style="flex:1.5;" onchange="currentFields[${index}].label = this.value">
-                    <input type="text" placeholder="Giá trị" value="${field.value}" style="flex:2;" onchange="currentFields[${index}].value = this.value">
-                    <input type="text" placeholder="Hiển thị (tuỳ chọn)" value="${field.display || ''}" style="flex:1.5;" onchange="currentFields[${index}].display = this.value">
-                    <button class="btn-remove" onclick="removeField(${index})">✕</button>
-                `;
-                container.appendChild(row);
+                row.append(
+                    createFieldInput('Key', field.key, '1', value => { currentFields[index].key = value; }),
+                    createFieldInput('Nhãn', field.label, '1.5', value => { currentFields[index].label = value; }),
+                    createFieldInput('Giá trị', field.value, '2', value => { currentFields[index].value = value; }),
+                    createFieldInput('Hiển thị (tuỳ chọn)', field.display, '1.5', value => { currentFields[index].display = value; })
+                );
+
+                const publicLabel = document.createElement('label');
+                publicLabel.className = 'field-public';
+                const publicInput = document.createElement('input');
+                publicInput.type = 'checkbox';
+                publicInput.checked = field.isPublic === true;
+                publicInput.addEventListener('change', () => { currentFields[index].isPublic = publicInput.checked; });
+                publicLabel.append(publicInput, document.createTextNode('Công khai'));
+                row.append(publicLabel);
+
+                const removeButton = document.createElement('button');
+                removeButton.type = 'button';
+                removeButton.className = 'btn-remove';
+                removeButton.textContent = '✕';
+                removeButton.setAttribute('aria-label', 'Xóa trường này');
+                removeButton.addEventListener('click', () => removeField(index));
+                row.append(removeButton);
+                container.append(row);
             });
         }
 
-        function addField() { currentFields.push({ key: '', label: '', value: '', display: '' }); renderFields(); }
-        function removeField(index) { currentFields.splice(index, 1); renderFields(); }
+        function addField() {
+            currentFields.push({ key: '', label: '', value: '', display: '', isPublic: false });
+            renderFields();
+        }
+
+        function removeField(index) {
+            currentFields.splice(index, 1);
+            renderFields();
+        }
+
+        function numberValue(id, fallback) {
+            const raw = document.getElementById(id).value;
+            if (raw.trim() === '') return fallback;
+            const value = Number(raw);
+            return Number.isInteger(value) ? value : fallback;
+        }
 
         async function saveStatus() {
-            const btn = document.querySelector('.btn-save');
-            btn.disabled = true;
-            btn.textContent = 'Đang lưu...';
-            const fieldRows = document.querySelectorAll('#fieldsContainer .field-row');
-            const fields = [];
-            fieldRows.forEach(row => {
-                const inputs = row.querySelectorAll('input');
-                fields.push({
-                    key: inputs[0].value.trim(),
-                    label: inputs[1].value.trim(),
-                    value: inputs[2].value.trim(),
-                    display: inputs[3].value.trim()
-                });
-            });
+            const button = document.getElementById('saveButton');
+            button.disabled = true;
+            button.textContent = 'Đang lưu...';
+            const fields = currentFields.map(field => ({
+                key: field.key.trim(),
+                label: field.label.trim(),
+                value: field.value.trim(),
+                display: field.display.trim(),
+                isPublic: field.isPublic === true
+            })).filter(field => field.key && field.label);
 
             const data = {
                 name: document.getElementById('name').value.trim(),
@@ -283,29 +336,42 @@
                 status: document.getElementById('status').value,
                 language: document.getElementById('languageSelect').value,
                 typewriterEnabled: document.getElementById('typewriterToggle').checked,
-                typewriterSpeed: parseInt(document.getElementById('typewriterSpeed').value) || 80,
+                typewriterSpeed: numberValue('typewriterSpeed', 80),
                 clickSoundEnabled: document.getElementById('clickSoundToggle').checked,
                 diary: document.getElementById('diary').value.trim(),
+                diaryPublic: document.getElementById('diaryPublicToggle').checked,
                 progressStartDate: document.getElementById('progressStartDate').value.trim(),
                 autoStatus: document.getElementById('autoStatusToggle').checked,
-                busyStart: parseInt(document.getElementById('busyStart').value) || 7,
-                busyEnd: parseInt(document.getElementById('busyEnd').value) || 17,
+                busyStart: numberValue('busyStart', 7),
+                busyEnd: numberValue('busyEnd', 17),
                 autoBusyStatus: document.getElementById('autoBusyStatus').value,
                 autoFreeStatus: document.getElementById('autoFreeStatus').value,
-                fields: fields.filter(f => f.key && f.label)
+                fields
             };
 
             try {
-                const res = await fetch(API_BASE, {
+                const res = await apiFetch(API_BASE, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
                 });
                 if (res.ok) showToast('✅ Đã lưu!', 'success');
-                else showToast('❌ Lỗi khi lưu!', 'error');
-            } catch(e) { showToast('❌ Không thể kết nối!', 'error'); }
-            btn.disabled = false;
-            btn.textContent = '💾 Lưu thay đổi';
+                else {
+                    const result = await res.json().catch(() => ({}));
+                    showToast(result.error || '❌ Lỗi khi lưu!', 'error');
+                }
+            } catch (error) {
+                showToast('❌ Không thể kết nối!', 'error');
+            } finally {
+                button.disabled = false;
+                button.textContent = '💾 Lưu thay đổi';
+            }
+        }
+
+        async function logout() {
+            try { await apiFetch(LOGOUT_API, { method: 'POST' }); } catch (error) {}
+            document.getElementById('adminForm').style.display = 'none';
+            document.getElementById('loginOverlay').style.display = 'flex';
         }
 
         function showToast(msg, type) {
@@ -316,7 +382,15 @@
             setTimeout(() => { toast.style.display = 'none'; }, 2500);
         }
 
-        checkAuth();
+        document.getElementById('loginButton').addEventListener('click', login);
+        document.getElementById('passwordInput').addEventListener('keydown', event => {
+            if (event.key === 'Enter') login();
+        });
+        document.getElementById('autoStatusToggle').addEventListener('change', toggleAutoStatus);
+        document.getElementById('addFieldButton').addEventListener('click', addField);
+        document.getElementById('saveButton').addEventListener('click', saveStatus);
+        document.getElementById('logoutButton').addEventListener('click', logout);
+        checkAuth().catch(() => showToast('Không thể tải dữ liệu quản trị.', 'error'));
     </script>
 </body>
 </html>
