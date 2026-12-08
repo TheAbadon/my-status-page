@@ -135,14 +135,14 @@
             </div>
 
             <div class="form-group">
-                <label>📅 Ngày bắt đầu cho tiến trình (YYYY-MM-DD)</label>
-                <input type="text" id="progressStartDate" placeholder="2025-01-01">
-                <small>Tự động tính % đến sự kiện đếm ngược</small>
+                <label>📅 Ngày gốc tính tiến độ</label>
+                <input type="text" id="progressStartDate" readonly>
+                <small>Tự động là ngày 1/1 của năm hiện tại. Ngày lễ kế tiếp được chọn tự động.</small>
             </div>
 
             <div class="form-group">
                 <label>📋 Thông tin liên hệ & khác</label>
-                <p class="privacy-hint">Thông tin mới mặc định ở chế độ riêng tư. Chỉ bật “Công khai” cho mục bạn muốn hiện trên trang.</p>
+                <p class="privacy-hint">Email và Facebook luôn được công khai theo yêu cầu. Các trường khác mới mặc định ở chế độ riêng tư; ngày lễ đếm ngược được cập nhật tự động.</p>
                 <div class="field-header">
                     <span style="flex:1;">Key</span>
                     <span style="flex:1.5;">Nhãn</span>
@@ -171,14 +171,14 @@
 
         const defaultFields = [
             { key: 'birthday', label: 'Ngày sinh', value: '', display: '', isPublic: false },
-            { key: 'email', label: 'Email', value: '', display: '', isPublic: false },
+            { key: 'email', label: 'Email', value: '', display: '', isPublic: true },
             { key: 'phone', label: 'Số điện thoại', value: '', display: '', isPublic: false },
             { key: 'location', label: 'Địa điểm', value: '', display: '', isPublic: false },
             { key: 'avatar', label: 'URL ảnh đại diện', value: '', display: '', isPublic: true },
             { key: 'github', label: 'GitHub', value: '', display: '', isPublic: true },
             { key: 'facebook', label: 'Facebook', value: '', display: '', isPublic: true },
             { key: 'countdownEvent', label: 'Tên sự kiện đếm ngược', value: '', display: '', isPublic: true },
-            { key: 'countdownDate', label: 'Thời điểm sự kiện', value: '', display: '', isPublic: true },
+            { key: 'countdownDate', label: 'Ngày lễ kế tiếp', value: '', display: '', isPublic: true },
             { key: 'discord_id', label: 'Discord ID', value: '', display: '', isPublic: false },
         ];
         let currentFields = defaultFields.map(field => ({ ...field }));
@@ -253,7 +253,11 @@
             document.getElementById('autoBusyStatus').value = data.autoBusyStatus || 'busy';
             document.getElementById('autoFreeStatus').value = data.autoFreeStatus || 'free';
             currentFields = Array.isArray(data.fields) && data.fields.length
-                ? data.fields.map(field => ({ ...field, display: field.display || '', isPublic: field.isPublic === true }))
+                ? data.fields.map(field => ({
+                    ...field,
+                    display: field.display || '',
+                    isPublic: ['email', 'facebook', 'countdownEvent', 'countdownDate'].includes(field.key) || field.isPublic === true
+                }))
                 : defaultFields.map(field => ({ ...field }));
             renderFields();
         }
@@ -274,18 +278,24 @@
             currentFields.forEach((field, index) => {
                 const row = document.createElement('div');
                 row.className = 'field-row';
-                row.append(
-                    createFieldInput('Key', field.key, '1', value => { currentFields[index].key = value; }),
-                    createFieldInput('Nhãn', field.label, '1.5', value => { currentFields[index].label = value; }),
-                    createFieldInput('Giá trị', field.value, '2', value => { currentFields[index].value = value; }),
-                    createFieldInput('Hiển thị (tuỳ chọn)', field.display, '1.5', value => { currentFields[index].display = value; })
-                );
+                const isAutomatic = ['countdownEvent', 'countdownDate'].includes(field.key);
+                const isAlwaysPublic = ['email', 'facebook', 'countdownEvent', 'countdownDate'].includes(field.key);
+                const keyInput = createFieldInput('Key', field.key, '1', value => { currentFields[index].key = value; });
+                const labelInput = createFieldInput('Nhãn', field.label, '1.5', value => { currentFields[index].label = value; });
+                const valueInput = createFieldInput('Giá trị', field.value, '2', value => { currentFields[index].value = value; });
+                const displayInput = createFieldInput('Hiển thị (tuỳ chọn)', field.display, '1.5', value => { currentFields[index].display = value; });
+                if (isAutomatic) {
+                    keyInput.disabled = true;
+                    valueInput.disabled = true;
+                }
+                row.append(keyInput, labelInput, valueInput, displayInput);
 
                 const publicLabel = document.createElement('label');
                 publicLabel.className = 'field-public';
                 const publicInput = document.createElement('input');
                 publicInput.type = 'checkbox';
-                publicInput.checked = field.isPublic === true;
+                publicInput.checked = isAlwaysPublic || field.isPublic === true;
+                publicInput.disabled = isAlwaysPublic;
                 publicInput.addEventListener('change', () => { currentFields[index].isPublic = publicInput.checked; });
                 publicLabel.append(publicInput, document.createTextNode('Công khai'));
                 row.append(publicLabel);
@@ -295,6 +305,7 @@
                 removeButton.className = 'btn-remove';
                 removeButton.textContent = '✕';
                 removeButton.setAttribute('aria-label', 'Xóa trường này');
+                removeButton.disabled = isAutomatic;
                 removeButton.addEventListener('click', () => removeField(index));
                 row.append(removeButton);
                 container.append(row);

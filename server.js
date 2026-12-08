@@ -31,19 +31,113 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_ATTEMPTS = 5;
 const VALID_STATUSES = new Set(['free', 'busy', 'away']);
+const PROFILE_NAME = 'Nguyễn Đức Bảo';
+const VIETNAM_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+const localDateFormatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: VIETNAM_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit'
+});
+const lunarDateFormatter = new Intl.DateTimeFormat('en-US-u-ca-chinese', {
+    timeZone: VIETNAM_TIME_ZONE, month: 'long', day: 'numeric'
+});
 const DEFAULT_PUBLIC_FIELD_KEYS = new Set([
-    'avatar', 'website', 'github', 'facebook', 'linkedin', 'instagram', 'twitter',
+    'avatar', 'website', 'github', 'facebook', 'email', 'linkedin', 'instagram', 'twitter',
     'countdownEvent', 'countdownDate'
 ]);
 
 const sessions = new Map();
 const loginAttempts = new Map();
 
-const currentYear = new Date().getFullYear();
-const firstDayOfYear = `${currentYear}-01-01`;
-const nextNewYear = `${currentYear + 1}-01-01 00:00:00`;
+function localDateKey(date) {
+    const parts = localDateFormatter.formatToParts(date);
+    const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+    return `${values.year}-${values.month}-${values.day}`;
+}
+
+function getYearStart() {
+    return `${localDateKey(new Date()).slice(0, 4)}-01-01`;
+}
+
+function chineseLunarParts(date) {
+    const parts = lunarDateFormatter.formatToParts(date);
+    const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+    return { month: values.month || '', day: Number(values.day) };
+}
+
+function findLunarDate(year, monthNumber, dayNumber) {
+    const monthNames = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+    const start = Date.UTC(year, 0, 1, 12);
+    const end = Date.UTC(year, 5, 1, 12);
+    for (let time = start; time < end; time += 86400000) {
+        const date = new Date(time);
+        const lunar = chineseLunarParts(date);
+        const numericMonth = lunar.month.match(/^m?0*(\d{1,2})(?:st|nd|rd|th)?(?:\s|$)/i);
+        const monthMatches = numericMonth
+            ? Number(numericMonth[1]) === monthNumber
+            : lunar.month.toLowerCase().startsWith(monthNames[monthNumber - 1]);
+        if (monthMatches && lunar.day === dayNumber) {
+            return localDateKey(date);
+        }
+    }
+    return '';
+}
+
+let cachedHolidayDay = '';
+let cachedNextHoliday = null;
+
+function getNextVietnameseHoliday(now = new Date()) {
+    const today = localDateKey(now);
+    if (cachedHolidayDay === today && cachedNextHoliday) return cachedNextHoliday;
+    const currentYear = Number(today.slice(0, 4));
+    const candidates = [];
+    for (let year = currentYear; year <= currentYear + 1; year += 1) {
+        const fixedDates = [
+            [`${year}-01-01`, 'Tết Dương lịch'],
+            [`${year}-04-30`, 'Ngày Giải phóng miền Nam'],
+            [`${year}-05-01`, 'Quốc tế Lao động'],
+            [`${year}-07-27`, 'Ngày Thương binh, liệt sĩ'],
+            [`${year}-09-02`, 'Quốc khánh'],
+            [`${year}-11-24`, 'Ngày Văn hóa Việt Nam']
+        ];
+        candidates.push(...fixedDates.map(([date, name]) => ({ date, name })));
+
+        const tetDate = year === 2027
+            ? '2027-02-04'
+            : findLunarDate(year, 1, 1);
+        if (tetDate) candidates.push({ date: tetDate, name: 'Tết Nguyên đán' });
+
+        const hungKingsDate = year === 2027
+            ? '2027-04-16'
+            : findLunarDate(year, 3, 10);
+        if (hungKingsDate) candidates.push({ date: hungKingsDate, name: 'Giỗ Tổ Hùng Vương' });
+    }
+    cachedNextHoliday = candidates
+        .filter((holiday) => holiday.date >= today)
+        .sort((a, b) => a.date.localeCompare(b.date))[0]
+        || { date: `${currentYear + 1}-01-01`, name: 'Tết Dương lịch' };
+    cachedHolidayDay = today;
+    return cachedNextHoliday;
+}
+
+function withAutomaticHolidayFields(fields, holiday) {
+    const normalized = normalizeFields(fields).map((field) => {
+        if (field.key === 'email' && !field.value && process.env.PUBLIC_EMAIL) {
+            return { ...field, value: process.env.PUBLIC_EMAIL, isPublic: true };
+        }
+        if (field.key === 'facebook' && !field.value && process.env.PUBLIC_FACEBOOK_URL) {
+            return { ...field, value: process.env.PUBLIC_FACEBOOK_URL, isPublic: true };
+        }
+        return field;
+    }).filter((field) =>
+        field.key !== 'countdownEvent' && field.key !== 'countdownDate'
+    );
+    return [...normalized.slice(0, 38),
+        { key: 'countdownEvent', label: 'Tên sự kiện đếm ngược', value: holiday.name, display: '', isPublic: true },
+        { key: 'countdownDate', label: 'Ngày lễ kế tiếp', value: `${holiday.date} 00:00:00`, display: '', isPublic: true }
+    ];
+}
+
 const defaultData = {
-    name: 'Tên của bạn',
+    name: PROFILE_NAME,
     role: 'Trang trạng thái cá nhân',
     status: 'free',
     autoStatus: false,
@@ -56,18 +150,18 @@ const defaultData = {
     language: 'vi',
     diary: '',
     diaryPublic: false,
-    progressStartDate: firstDayOfYear,
+    progressStartDate: getYearStart(),
     clickSoundEnabled: true,
     fields: [
         { key: 'birthday', label: 'Ngày sinh', value: '', isPublic: false },
-        { key: 'email', label: 'Email', value: '', isPublic: false },
+        { key: 'email', label: 'Email', value: process.env.PUBLIC_EMAIL || '', isPublic: true },
         { key: 'phone', label: 'Số điện thoại', value: '', isPublic: false },
         { key: 'location', label: 'Địa điểm', value: '', isPublic: false },
         { key: 'avatar', label: 'Ảnh đại diện', value: '/images/avatar.jpg', isPublic: true },
         { key: 'github', label: 'GitHub', value: '', isPublic: true },
-        { key: 'facebook', label: 'Facebook', value: '', isPublic: true },
-        { key: 'countdownEvent', label: 'Tên sự kiện đếm ngược', value: 'Năm mới', isPublic: true },
-        { key: 'countdownDate', label: 'Thời điểm sự kiện', value: nextNewYear, isPublic: true },
+        { key: 'facebook', label: 'Facebook', value: process.env.PUBLIC_FACEBOOK_URL || '', isPublic: true },
+        { key: 'countdownEvent', label: 'Tên sự kiện đếm ngược', value: '', isPublic: true },
+        { key: 'countdownDate', label: 'Ngày lễ kế tiếp', value: '', isPublic: true },
         { key: 'discord_id', label: 'Discord ID', value: '', isPublic: false },
     ],
     updatedAt: new Date().toISOString()
@@ -104,6 +198,11 @@ function writeData(data) {
 
 function boundedString(value, fallback = '', maxLength = 500) {
     return typeof value === 'string' ? value.slice(0, maxLength) : fallback;
+}
+
+function displayName(data) {
+    const name = boundedString(data.name, '', 100).trim();
+    return !name || name === 'Tên của bạn' ? PROFILE_NAME : name;
 }
 
 function boundedInteger(value, fallback, min, max) {
@@ -145,19 +244,20 @@ function getCurrentStatus(data) {
 }
 
 function toPublicData(data) {
-    const fields = normalizeFields(data.fields)
-        .filter((field) => field.isPublic)
+    const holiday = getNextVietnameseHoliday();
+    const fields = withAutomaticHolidayFields(data.fields, holiday)
+        .filter((field) => field.isPublic || ['email', 'facebook'].includes(field.key))
         .map(({ isPublic, ...field }) => field);
 
     return {
-        name: boundedString(data.name, '', 100),
+        name: displayName(data),
         role: boundedString(data.role, '', 120),
         status: getCurrentStatus(data),
         typewriterEnabled: data.typewriterEnabled !== false,
         typewriterSpeed: boundedInteger(data.typewriterSpeed, 80, 20, 500),
         language: data.language === 'en' ? 'en' : 'vi',
         diary: data.diaryPublic === true ? boundedString(data.diary, '', 2000) : '',
-        progressStartDate: boundedString(data.progressStartDate, firstDayOfYear, 20),
+        progressStartDate: getYearStart(),
         clickSoundEnabled: data.clickSoundEnabled !== false,
         fields,
         updatedAt: boundedString(data.updatedAt, '', 40)
@@ -165,8 +265,9 @@ function toPublicData(data) {
 }
 
 function toAdminData(data) {
+    const holiday = getNextVietnameseHoliday();
     return {
-        name: boundedString(data.name, '', 100),
+        name: displayName(data),
         role: boundedString(data.role, '', 120),
         status: VALID_STATUSES.has(data.status) ? data.status : 'free',
         autoStatus: data.autoStatus === true,
@@ -179,9 +280,9 @@ function toAdminData(data) {
         language: data.language === 'en' ? 'en' : 'vi',
         diary: boundedString(data.diary, '', 2000),
         diaryPublic: data.diaryPublic === true,
-        progressStartDate: boundedString(data.progressStartDate, firstDayOfYear, 20),
+        progressStartDate: getYearStart(),
         clickSoundEnabled: data.clickSoundEnabled !== false,
-        fields: normalizeFields(data.fields),
+        fields: withAutomaticHolidayFields(data.fields, holiday),
         updatedAt: boundedString(data.updatedAt, '', 40)
     };
 }
@@ -297,7 +398,7 @@ app.put('/api/status', (req, res) => {
     const editableKeys = [
         'name', 'role', 'status', 'autoStatus', 'busyStart', 'busyEnd', 'autoBusyStatus',
         'autoFreeStatus', 'typewriterEnabled', 'typewriterSpeed', 'language', 'diary',
-        'diaryPublic', 'progressStartDate', 'clickSoundEnabled'
+        'diaryPublic', 'clickSoundEnabled'
     ];
     for (const key of editableKeys) {
         if (req.body[key] !== undefined) data[key] = req.body[key];

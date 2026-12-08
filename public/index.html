@@ -25,7 +25,7 @@
             --toggle-bg: #cbd5e1; --toggle-shadow: rgba(147,197,253,0.9);
             --card-bg: rgba(20,25,40,0.7);
         }
-        * { margin:0; padding:0; box-sizing:border-box; }
+        * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-user-select:none; }
         body {
             font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg);
             display:flex; justify-content:center; align-items:center; min-height:100vh;
@@ -33,6 +33,7 @@
             background-image: radial-gradient(ellipse at top, #e0e7ff 0%, var(--bg) 60%);
             overflow-x:hidden; position:relative;
         }
+        input, textarea, select, [contenteditable="true"] { user-select:text; -webkit-user-select:text; }
         body.dark { background-image: radial-gradient(ellipse at top, #1e1b4b 0%, var(--bg) 60%); }
 
         /* ========== NEBULA ========== */
@@ -93,7 +94,7 @@
         #main-container {
             opacity:0; transition: opacity 0.8s ease 0.5s;
             width:100%; max-width:520px; z-index:300;
-            display:flex; flex-direction:column; align-items:center;
+            display:flex; flex-direction:column; align-items:center; margin-inline:auto;
         }
         #main-container.visible { opacity:1; }
 
@@ -149,7 +150,7 @@
         body:not(.dark) #prismDiv { display: block; }
 
         /* ========== CARD WRAPPER (viền tĩnh gradient) ========== */
-        .container { width:100%; max-width:520px; z-index:300; }
+        .container { width:100%; max-width:520px; z-index:300; margin-inline:auto; }
         .card-wrapper {
             position: relative;
             padding: 2px;
@@ -592,7 +593,7 @@
 
             <button class="hamburger" id="hamburger" type="button" title="Menu" aria-label="Mở menu" aria-expanded="false" aria-controls="menuDrawer">
             <span></span><span></span><span></span>
-        </div>
+        </button>
         <div class="menu-overlay" id="menuOverlay"></div>
         <div class="menu-drawer" id="menuDrawer">
             <a href="/music">🎵 Âm nhạc</a>
@@ -610,7 +611,7 @@
                         <span id="avatarInitial">?</span>
                         <img id="avatarImg" src="" style="display:none;" alt="Avatar">
                     </div>
-                    <div class="name" id="displayName"></div>
+                    <div class="name" id="displayName">Nguyễn Đức Bảo</div>
                     <div class="title-role" id="displayRole"></div>
                     <div class="status-badge free" id="statusBadge">
                         <span class="status-dot"></span>
@@ -1660,7 +1661,7 @@
                 const pw = document.getElementById('progressWidget');
                 const cf = (data.fields||[]).find(f=>f.key==='countdownDate');
                 if(cf && cf.value && data.progressStartDate){
-                    const s=new Date(data.progressStartDate), e=new Date(cf.value), n=new Date();
+                    const s=new Date(`${data.progressStartDate}T00:00:00`), e=new Date(cf.value), n=new Date();
                     if(s<e && n>=s){
                         const p=Math.min(100,Math.floor(((n-s)/(e-s))*100));
                         pw.style.display='block';

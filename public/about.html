@@ -27,7 +27,7 @@
             --shadow: 0 8px 40px rgba(0,0,0,0.4);
             --info-bg: rgba(45,55,75,0.6);
         }
-        * { margin:0; padding:0; box-sizing:border-box; }
+        * { margin:0; padding:0; box-sizing:border-box; user-select:none; -webkit-user-select:none; }
         body {
             font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg);
@@ -213,11 +213,11 @@
 
             <div class="highlight-box" id="typewriterQuote"></div>
 
-            <p>Chào bạn! Tôi là <strong id="nameInline">Tên của bạn</strong>. Tôi thích nghe nhạc, chơi game và tìm hiểu về công nghệ.</p>
+            <p>Chào bạn! Tôi là <strong id="nameInline">Nguyễn Đức Bảo</strong>. Tôi thích nghe nhạc, chơi game và tìm hiểu về công nghệ.</p>
 
             <p>Trang này là góc nhỏ để chia sẻ trạng thái hiện tại cùng những thông tin tôi chọn công khai.</p>
 
-            <p class="signature">— <span id="signatureName">Tên của bạn</span> ✌️</p>
+            <p class="signature">— <span id="signatureName">Nguyễn Đức Bảo</span> ✌️</p>
 
             <a href="/" class="back-link">← Quay lại trang trạng thái ban nãy</a>
         </div>
@@ -337,10 +337,10 @@
                         showInitial();
                     }
 
-                    document.getElementById('displayName').textContent = data.name || 'Tên của bạn';
+                    document.getElementById('displayName').textContent = data.name || 'Nguyễn Đức Bảo';
                     document.getElementById('displayRole').textContent = data.role || 'Trang trạng thái cá nhân';
-                    document.getElementById('nameInline').textContent = data.name || 'Tên của bạn';
-                    document.getElementById('signatureName').textContent = data.name || 'Tên của bạn';
+                    document.getElementById('nameInline').textContent = data.name || 'Nguyễn Đức Bảo';
+                    document.getElementById('signatureName').textContent = data.name || 'Nguyễn Đức Bảo';
 
                     const quoteEl = document.getElementById('typewriterQuote');
                     const diary = data.diary;
@@ -361,7 +361,7 @@
                         quoteEl.textContent = quoteText;
                     }
                 } catch (e) {
-                    document.getElementById('displayName').textContent = 'Tên của bạn';
+                    document.getElementById('displayName').textContent = 'Nguyễn Đức Bảo';
                     document.getElementById('displayRole').textContent = 'Trang trạng thái cá nhân';
                     document.getElementById('typewriterQuote').textContent = '"Vào nếu thấy tôi rảnh thì hãy rủ tôi chơi game !"';
                 }
